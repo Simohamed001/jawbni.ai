@@ -169,10 +169,15 @@ export async function classifyMessage(merchantId: string, messageText: string): 
       const result = await generateTextContent(systemPrompt, true);
       const raw = result.response.text();
       rawAiResponse = raw;
+      // ملاحظة: تُطبع الكائنات كنص JSON لأن طابور سجلات Next لا يوسّع وسائط الكائنات
+      // ويستبدلها بـ {} مما يجعل السجل مضللاً.
       console.log("[Text Classification] FULL Gemini raw response:", rawAiResponse);
-      console.log("[Text Classification] Gemini raw response parsed JSON:", extractJsonObject(rawAiResponse));
-
       const json = extractJsonObject(rawAiResponse);
+      console.log(
+        "[Text Classification] Gemini raw response parsed JSON:",
+        json ? JSON.stringify(json) : "null",
+      );
+
       if (json && Array.isArray(json.intents) && json.intents.length > 0) {
         parsed = classificationSchema.parse({
           intents: json.intents.map((intent: any) => ({
@@ -195,7 +200,10 @@ export async function classifyMessage(merchantId: string, messageText: string): 
                 : UNDEFINED_LABEL,
           }))
         });
-        console.log("[Text Classification] Successfully parsed Gemini classification:", parsed);
+        console.log(
+          "[Text Classification] Successfully parsed Gemini classification:",
+          JSON.stringify(parsed),
+        );
       } else {
         console.warn("[Text Classification] No valid intents array found in Gemini response");
       }
@@ -218,7 +226,10 @@ export async function classifyMessage(merchantId: string, messageText: string): 
           reviewCategory.name,
         ),
       };
-      console.log("[Text Classification] Intents after semantic validation:", parsed);
+      console.log(
+        "[Text Classification] Intents after semantic validation:",
+        JSON.stringify(parsed),
+      );
     }
 
     // Override: نصوّب ناتج AI فقط إذا كان التصنيف غير موجود أصلاً في قاعدة البيانات
@@ -530,10 +541,10 @@ export async function classifyVoiceMessage(
   // Transcribe the audio to text ONLY
   console.log("[Voice Classification] Transcribing voice message");
   const transcription = await transcribeAudio(audioFilePath);
-  console.log("[Voice Classification] Transcription result:", {
-    hasTranscription: !!transcription,
-    length: transcription?.length,
-  });
+  console.log(
+    "[Voice Classification] Transcription result:",
+    JSON.stringify({ hasTranscription: !!transcription, length: transcription?.length }),
+  );
 
   if (!transcription) {
     console.log("[Voice Classification] No transcription available, using review fallback");
@@ -545,11 +556,14 @@ export async function classifyVoiceMessage(
   // Classify the transcribed text using the normal text classification pipeline
   console.log("[Voice Classification] Classifying transcribed text with normal text classifier");
   let classification = await classifyMessage(merchantId, transcription);
-  console.log("[Voice Classification] Text classification result:", {
-    mainCategory: classification.mainCategoryName,
-    subCategory: classification.subCategoryName,
-    productName: classification.productName,
-  });
+  console.log(
+    "[Voice Classification] Text classification result:",
+    JSON.stringify({
+      mainCategory: classification.mainCategoryName,
+      subCategory: classification.subCategoryName,
+      productName: classification.productName,
+    }),
+  );
 
   // Store the result in cache
   classificationCache.set(transcription, merchantId, classification);
