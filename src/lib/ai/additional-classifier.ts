@@ -15,6 +15,7 @@ export type ClassificationLike = {
   cityId: string | null;
   inferredByAi?: boolean;
   additionalIntents?: ClassificationLike[];
+  semanticsLocked?: boolean;
 };
 
 type CategoryContext = {
@@ -109,6 +110,7 @@ ${productCatalog}
 3. إذا احتوت على طلبات أو أسئلة مستقلة فعلًا، أعد فقط التصنيفات الإضافية غير الموجودة في التصنيف الأساسي.
 4. لا تضف تصنيفًا بسبب ذكر كلمة عابرة أو لأن موضوعًا ثانويًا ورد كجزء من نفس الطلب.
 5. استخدم أسماء الأقسام والمنتجات من القوائم كما هي. لا تخترع أسماء.
+6. لا تسند رسالة إلى منتج إلا إذا كانت تشير إليه بدليل واضح (اسمه أو كلمة مفتاحية مستعملة بمعناه)؛ ظهور الكلمة المفتاحية عرضاً لا يكفي، و product = "غير محدد" أولى من التخمين.
 
 أعد JSON فقط بهذا الشكل:
 {
@@ -133,9 +135,10 @@ export async function detectAdditionalClassifications(
   text: string,
   primary: ClassificationLike,
 ) {
-  // If primary already has additional intents from the main classifier, return them
-  if (primary.additionalIntents && primary.additionalIntents.length > 0) {
-    return primary.additionalIntents;
+  // Semantic validation in the main classifier is the source of truth.
+  // Do not invent extra shipping/product intents after that decision.
+  if (primary.semanticsLocked || Array.isArray(primary.additionalIntents)) {
+    return primary.additionalIntents ?? [];
   }
 
   if (!text.trim() || text.trim() === "🎤 رسالة صوتية") return [];

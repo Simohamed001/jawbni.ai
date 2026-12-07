@@ -31,7 +31,24 @@ export function keywordsToString(keywords: string[] | string): string {
 
 export const UNDEFINED_LABEL = "غير محدد";
 
+/**
+ * عرض موحّد لمكوّنات التصنيف (القسم الرئيسي / الفرعي / المنتج / المدينة...).
+ * طبقة عرض فقط: تخفي قيمة UNDEFINED_LABEL من الواجهة دون أي تغيير في البيانات،
+ * وتدمج الفواصل بشكل نظيف فلا تظهر "//" أو فواصل أو مسافات زائدة.
+ */
+export function formatIntentDisplay(
+  parts: Array<string | null | undefined>,
+): string {
+  return parts
+    .filter((part): part is string => Boolean(part) && part !== UNDEFINED_LABEL)
+    .join(" / ");
+}
+
 export const REVIEW_CATEGORY_NAME = "رسائل تحتاج مراجعة";
+
+export const PRODUCT_QUESTIONS_CATEGORY = "أسئلة عن المنتج";
+
+export const OTHER_QUESTIONS_SUBCATEGORY = "أسئلة أخرى";
 
 export const DEFAULT_MAIN_CATEGORIES = [
   { name: "الشكاوى أو المشاكل", isSystem: false },
@@ -42,7 +59,7 @@ export const DEFAULT_MAIN_CATEGORIES = [
 ];
 
 export const DEFAULT_SUB_CATEGORIES: Record<string, string[]> = {
-  "أسئلة عن المنتج": ["الثمن", "التوفر", "المواصفات"],
+  "أسئلة عن المنتج": ["الثمن", "التوفر", "المواصفات", "أسئلة أخرى"],
   "الشحن والتوصيل": ["مدة التوصيل", "تكلفة الشحن"],
   "الشكاوى أو المشاكل": ["منتج تالف", "تأخر التوصيل"],
 };
